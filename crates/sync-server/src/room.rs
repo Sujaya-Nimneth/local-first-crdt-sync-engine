@@ -8,7 +8,7 @@ use crdt_wire::{
     AppliedFrame, AwarenessUpdate, PeerAwareness, apply_wire_frame, encode_awareness_frame,
     encode_snapshot, encode_sync_step1,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::{RwLock, broadcast, mpsc, oneshot};
 use tracing::{info, warn};
 
@@ -25,7 +25,7 @@ pub struct RoomBroadcast {
     pub frame: Vec<u8>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RoomTelemetry {
     pub room_id: String,
     pub active_peers: usize,
@@ -337,12 +337,19 @@ impl RoomActor {
         conn_id: u64,
         bytes: Vec<u8>,
     ) -> Result<Option<Vec<u8>>, String> {
+        let prev_sv = self.doc.state_vector().clone();
+        let prev_holdback = self.doc.holdback_len();
         let applied = apply_wire_frame(&mut self.doc, &bytes).map_err(|e| e.to_string())?;
         match applied {
             AppliedFrame::SyncStep1 { reply_frame, .. } => Ok(Some(reply_frame)),
             AppliedFrame::DeltaBatch { .. }
             | AppliedFrame::SyncStep2 { .. }
             | AppliedFrame::Snapshot { .. } => {
+                let mutated =
+                    self.doc.state_vector() != &prev_sv || self.doc.holdback_len() > prev_holdback;
+                if !mutated {
+                    return Ok(None);
+                }
                 self.wal_seq += 1;
                 self.uncompacted_ops += 1;
                 self.total_ops += 1;

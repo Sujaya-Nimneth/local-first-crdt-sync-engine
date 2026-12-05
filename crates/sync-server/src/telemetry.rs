@@ -4,13 +4,13 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct HealthResponse {
-    pub status: &'static str,
+    pub status: String,
     pub active_rooms: usize,
     pub connected_peers: usize,
     pub uptime_secs: u64,
@@ -19,7 +19,7 @@ pub struct HealthResponse {
 /// `GET /api/health`
 pub async fn health_handler(State(state): State<Arc<AppState>>) -> Json<HealthResponse> {
     Json(HealthResponse {
-        status: "ok",
+        status: "ok".to_string(),
         active_rooms: state.registry.active_rooms_count().await,
         connected_peers: state.registry.connected_peers(),
         uptime_secs: state.registry.uptime_secs(),
