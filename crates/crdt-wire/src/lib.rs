@@ -21,7 +21,10 @@ pub use codec::{
     encode_snapshot_payload, encode_state_vector_payload,
 };
 pub use error::WireError;
-pub use frame::{FRAME_MAGIC, FRAME_VERSION, FrameType, MAX_FRAME_BYTES, decode_frame, encode_frame};
+pub use frame::{
+    FRAME_CRC_BYTES, FRAME_HEADER_BYTES, FRAME_MAGIC, FRAME_VERSION, FrameType, MAX_FRAME_BYTES,
+    decode_frame, encode_frame,
+};
 pub use inspect::{FrameInspection, estimate_per_char_json_bytes, inspect_frame};
 pub use sync::{
     AppliedFrame, apply_wire_frame, encode_delta_batch, encode_error_frame, encode_heartbeat,
