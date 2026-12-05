@@ -10,7 +10,7 @@ use crate::text_slab::TextSlice;
 /// within a handful of CPU cache lines while achieving ~100x node compression on prose/code.
 pub const MAX_SPAN_CHARS: u16 = 128;
 
-/// Attachment side of a FugueMax tree node relative to its structural `parent`.
+/// Attachment side of a `FugueMax` tree node relative to its structural `parent`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Side {
@@ -66,12 +66,12 @@ impl SubtreeMetrics {
     }
 }
 
-/// Run-Length Encoded node in the FugueMax tree.
+/// Run-Length Encoded node in the `FugueMax` tree.
 ///
 /// Represents contiguous characters `[id.seq, id.seq + char_len)` authored by `id.client`.
 /// Every interior character `i > 0` implicitly has `parent = (id.client, id.seq + i - 1)`,
 /// `side = Side::Right`, and the same `right_origin` as character `0`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpanNode {
     pub id: ItemId,
     pub parent: ItemId,
