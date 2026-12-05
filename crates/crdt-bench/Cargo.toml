@@ -8,6 +8,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[[bench]]
+name = "crdt_criterion"
+harness = false
+
 [dependencies]
 crdt-core = { workspace = true, features = ["std"] }
 crdt-wire = { workspace = true, features = ["std"] }
