@@ -1,0 +1,22 @@
+[package]
+name = "crdt-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crdt-core = { workspace = true, features = ["std"] }
+crdt-wire = { workspace = true, features = ["std"] }
+clap.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+flate2.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
