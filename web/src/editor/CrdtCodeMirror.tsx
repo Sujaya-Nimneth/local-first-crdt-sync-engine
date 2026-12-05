@@ -43,20 +43,17 @@ class RemoteCaretWidget extends WidgetType {
 
   override toDOM(): HTMLElement {
     const wrap = document.createElement("span");
-    wrap.className = "relative inline-block w-0 h-[1.15em] align-text-bottom pointer-events-none select-none";
+    wrap.className = "relative inline-block w-[2px] h-[1.15em] align-text-bottom pointer-events-none select-none";
     wrap.setAttribute("data-testid", "remote-cursor");
-
-    const bar = document.createElement("span");
-    bar.className = "absolute left-0 top-0 bottom-0 w-[2px]";
-    bar.style.backgroundColor = this.color;
+    wrap.style.backgroundColor = this.color;
 
     const pill = document.createElement("span");
     pill.textContent = this.name;
+    pill.setAttribute("data-testid", "remote-cursor-label");
     pill.className =
-      "absolute left-0 -top-4 px-1 py-0 text-[10px] leading-tight font-mono font-semibold text-zinc-950 rounded-sm whitespace-nowrap shadow";
+      "absolute left-0 -top-4 px-1 py-0 text-[10px] leading-tight font-mono font-semibold text-zinc-950 rounded-sm whitespace-nowrap shadow z-10";
     pill.style.backgroundColor = this.color;
 
-    wrap.appendChild(bar);
     wrap.appendChild(pill);
     return wrap;
   }
@@ -272,6 +269,9 @@ export const CrdtCodeMirror = forwardRef<CrdtEditorHandle, CrdtCodeMirrorProps>(
                 }
               });
             }
+            if (update.docChanged && hostRef.current) {
+              hostRef.current.dataset.docText = update.state.doc.toString();
+            }
             if (update.selectionSet || update.docChanged) {
               const sel = update.state.selection.main;
               callbacksRef.current.onCursorChange?.(sel.head, sel.anchor);
@@ -284,6 +284,7 @@ export const CrdtCodeMirror = forwardRef<CrdtEditorHandle, CrdtCodeMirrorProps>(
         state,
         parent: hostRef.current,
       });
+      hostRef.current.dataset.docText = view.state.doc.toString();
       viewRef.current = view;
 
       return () => {
