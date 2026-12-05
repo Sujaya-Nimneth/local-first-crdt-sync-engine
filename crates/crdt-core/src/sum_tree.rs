@@ -33,9 +33,9 @@ struct BTreeNode {
 /// Parent-linked Order-Statistic B+ Sum-Tree over all [`SpanNode`]s in total document order.
 ///
 /// Provides:
-/// - O(log_16 S) top-down cursor lookup by UTF-16 code units, UTF-8 bytes, or `char`s.
-/// - O(log_16 S) bottom-up rank computation (for emitting exact UTF-16 editor patches).
-/// - O(log_16 S) Lowest Common Ancestor document-order comparison (`cmp_span_order`).
+/// - `O(log_16 S)` top-down cursor lookup by UTF-16 code units, UTF-8 bytes, or `char`s.
+/// - `O(log_16 S)` bottom-up rank computation (for emitting exact UTF-16 editor patches).
+/// - `O(log_16 S)` Lowest Common Ancestor document-order comparison (`cmp_span_order`).
 /// - O(S) leaf-linked sequential iteration (`first_leaf` -> `next_leaf`).
 #[derive(Clone, Debug)]
 pub struct SumTree {
@@ -219,6 +219,8 @@ impl SumTree {
     ) {
         let cur_len = usize::from(self.nodes[leaf_idx as usize].len);
         if cur_len < B_MAX {
+            let new_len = cur_len + 1;
+            let mut updated = [SpanIdx::NONE; B_MAX];
             if let NodeKind::Leaf {
                 spans: ref mut leaf_spans,
                 ..
@@ -228,13 +230,13 @@ impl SumTree {
                     leaf_spans[i + 1] = leaf_spans[i];
                 }
                 leaf_spans[slot] = new_span;
-                let new_len = cur_len + 1;
-                self.nodes[leaf_idx as usize].len = new_len as u8;
-                for (i, &sidx) in leaf_spans[slot..new_len].iter().enumerate() {
-                    let actual_slot = slot + i;
-                    spans[sidx.as_usize()].btree_leaf = leaf_idx;
-                    spans[sidx.as_usize()].btree_slot = actual_slot as u8;
-                }
+                updated = *leaf_spans;
+            }
+            self.nodes[leaf_idx as usize].len = new_len as u8;
+            for (i, &sidx) in updated[slot..new_len].iter().enumerate() {
+                let actual_slot = slot + i;
+                spans[sidx.as_usize()].btree_leaf = leaf_idx;
+                spans[sidx.as_usize()].btree_slot = actual_slot as u8;
             }
             self.recompute_upward(leaf_idx, spans);
             return;
@@ -275,15 +277,13 @@ impl SumTree {
             },
         });
 
-        if old_next_leaf != NO_NODE {
-            if let NodeKind::Leaf {
-                ref mut prev_leaf, ..
-            } = self.nodes[old_next_leaf as usize].kind
-            {
-                *prev_leaf = right_idx;
-            }
-        } else {
+        if old_next_leaf == NO_NODE {
             self.last_leaf = right_idx;
+        } else if let NodeKind::Leaf {
+            ref mut prev_leaf, ..
+        } = self.nodes[old_next_leaf as usize].kind
+        {
+            *prev_leaf = right_idx;
         }
 
         if let NodeKind::Leaf {
@@ -343,18 +343,19 @@ impl SumTree {
         let cur_len = usize::from(self.nodes[parent_idx as usize].len);
 
         if cur_len < B_MAX {
+            let new_len = cur_len + 1;
+            let mut moved = [NO_NODE; B_MAX];
             if let NodeKind::Internal { ref mut children } = self.nodes[parent_idx as usize].kind {
                 for i in (insert_pos..cur_len).rev() {
                     children[i + 1] = children[i];
                 }
                 children[insert_pos] = right_child;
-                let new_len = cur_len + 1;
-                self.nodes[parent_idx as usize].len = new_len as u8;
-                let moved: [u32; B_MAX] = *children;
-                for (i, &c) in moved[insert_pos..new_len].iter().enumerate() {
-                    self.nodes[c as usize].parent = parent_idx;
-                    self.nodes[c as usize].index_in_parent = (insert_pos + i) as u8;
-                }
+                moved = *children;
+            }
+            self.nodes[parent_idx as usize].len = new_len as u8;
+            for (i, &c) in moved[insert_pos..new_len].iter().enumerate() {
+                self.nodes[c as usize].parent = parent_idx;
+                self.nodes[c as usize].index_in_parent = (insert_pos + i) as u8;
             }
             self.recompute_upward(parent_idx, spans);
             return;
@@ -439,27 +440,23 @@ impl SumTree {
             ..
         } = self.nodes[node_idx as usize].kind
         {
-            if prev_leaf != NO_NODE {
-                if let NodeKind::Leaf {
-                    ref mut next_leaf: p_next,
-                    ..
-                } = self.nodes[prev_leaf as usize].kind
-                {
-                    *p_next = next_leaf;
-                }
-            } else {
+            if prev_leaf == NO_NODE {
                 self.first_leaf = next_leaf;
+            } else if let NodeKind::Leaf {
+                next_leaf: ref mut p_next,
+                ..
+            } = self.nodes[prev_leaf as usize].kind
+            {
+                *p_next = next_leaf;
             }
-            if next_leaf != NO_NODE {
-                if let NodeKind::Leaf {
-                    ref mut prev_leaf: n_prev,
-                    ..
-                } = self.nodes[next_leaf as usize].kind
-                {
-                    *n_prev = prev_leaf;
-                }
-            } else {
+            if next_leaf == NO_NODE {
                 self.last_leaf = prev_leaf;
+            } else if let NodeKind::Leaf {
+                prev_leaf: ref mut n_prev,
+                ..
+            } = self.nodes[next_leaf as usize].kind
+            {
+                *n_prev = prev_leaf;
             }
         }
 
@@ -473,16 +470,15 @@ impl SumTree {
 
         let p_len = usize::from(self.nodes[parent_idx as usize].len);
         let mut remaining_children = [NO_NODE; B_MAX];
-        let mut new_len = 0usize;
+        let new_len = p_len - 1;
         if let NodeKind::Internal { ref mut children } = self.nodes[parent_idx as usize].kind {
-            for i in idx_in_parent..(p_len - 1) {
+            for i in idx_in_parent..new_len {
                 children[i] = children[i + 1];
             }
             children[p_len - 1] = NO_NODE;
-            new_len = p_len - 1;
-            self.nodes[parent_idx as usize].len = new_len as u8;
             remaining_children = *children;
         }
+        self.nodes[parent_idx as usize].len = new_len as u8;
         for (i, &c) in remaining_children[idx_in_parent..new_len].iter().enumerate() {
             self.nodes[c as usize].index_in_parent = (idx_in_parent + i) as u8;
         }
@@ -766,7 +762,7 @@ impl SumTree {
         }
     }
 
-    /// Computes the starting visible UTF-16 offset of `span` in O(log_16 S) bottom-up.
+    /// Computes the starting visible UTF-16 offset of `span` in `O(log_16 S)` bottom-up.
     #[must_use]
     pub fn span_utf16_start(&self, span: SpanIdx, spans: &[SpanNode]) -> usize {
         let leaf_idx = spans[span.as_usize()].btree_leaf;
@@ -796,7 +792,7 @@ impl SumTree {
         offset
     }
 
-    /// Compares the total document order of two spans in O(tree_height) via bottom-up LCA.
+    /// Compares the total document order of two spans in `O(tree_height)` via bottom-up LCA.
     #[must_use]
     pub fn cmp_span_order(&self, a: SpanIdx, b: SpanIdx, spans: &[SpanNode]) -> Ordering {
         if a == b {

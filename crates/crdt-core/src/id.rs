@@ -48,7 +48,7 @@ pub struct ItemId {
 }
 
 impl ItemId {
-    /// Virtual left sentinel node of the FugueMax tree.
+    /// Virtual left sentinel node of the `FugueMax` tree.
     pub const ROOT: Self = Self { client: 0, seq: 0 };
 
     /// Creates an `ItemId` authored by `client` at `seq`.
@@ -95,7 +95,7 @@ impl fmt::Debug for ItemId {
     }
 }
 
-/// Arena index into the FugueMax `SpanNode` vector.
+/// Arena index into the `FugueMax` `SpanNode` vector.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[repr(transparent)]
 pub struct SpanIdx(pub u32);
