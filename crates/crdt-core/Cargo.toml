@@ -1,0 +1,24 @@
+[package]
+name = "crdt-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+std = ["thiserror/std", "serde/std"]
+
+[dependencies]
+hashbrown.workspace = true
+smallvec.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true

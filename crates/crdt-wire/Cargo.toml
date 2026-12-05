@@ -1,0 +1,25 @@
+[package]
+name = "crdt-wire"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+std = ["crdt-core/std", "thiserror/std", "serde/std"]
+
+[dependencies]
+crdt-core.workspace = true
+crc32fast.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
